@@ -1,0 +1,101 @@
+package common.cn.nsimu.simukraft.fabric;
+
+import common.cn.nsimu.simukraft.building.BuildingLocale;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+public final class SimukraftClient implements ClientModInitializer {
+    static KeyMapping rts, miniMap, demolish, hud;
+
+    private static KeyMapping key(String name, int code, KeyMapping.Category category) {
+        return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.simukraft." + name, code, category));
+    }
+
+    @Override
+    public void onInitializeClient() {
+        BuildingPreviewRenderer.register();
+        var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("simukraft", "city"));
+        rts = key("rts.toggle", GLFW.GLFW_KEY_F12, category);
+        // M only applies inside our screen. Do not claim a global binding used by JourneyMap.
+        miniMap = key("rts.minimap_toggle", GLFW.GLFW_KEY_UNKNOWN, category);
+        demolish = key("rts.delete", GLFW.GLFW_KEY_DELETE, category);
+        hud = key("hud", GLFW.GLFW_KEY_F8, category);
+        CityTerritoryTerrain.register();
+        CityHudOverlay.register();
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CityTerritoryTerrain.tick(client.level);
+            boolean toggle = rts.consumeClick();
+            boolean edit = hud.consumeClick();
+            miniMap.consumeClick();
+            demolish.consumeClick();
+            if (client.level == null || client.player == null || client.screen != null) return;
+            if (toggle) client.setScreen(new CityRtsScreen());
+            else if (edit) client.setScreen(new CityHudScreen());
+        });
+        ClientPlayNetworking.registerGlobalReceiver(CityTerritoryMap.Snapshot.TYPE, (packet, context) ->
+                context.client().execute(() -> {
+                    if (context.client().level != null) {
+                        if (context.client().screen instanceof CityTerritoryMapScreen map) map.refresh(packet);
+                        else context.client().setScreen(new CityTerritoryMapScreen(packet));
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(ConstructionNetwork.Reply.TYPE, (packet, context) ->
+                context.client().execute(() -> {
+                    if (context.client().screen instanceof BuildingPreviewScreen preview) {
+                        preview.constructionReply(packet);
+                    }
+                }));
+        BuildingLocale.setClientLanguage(() -> Minecraft.getInstance().getLanguageManager().getSelected());
+        EntityRendererRegistry.register(SimukraftFabric.CITIZEN, CitizenRenderer::new);
+        ClientPlayNetworking.registerGlobalReceiver(BuildBoxNetwork.State.TYPE, (packet, context) ->
+                context.client().execute(() -> {
+                    var client = context.client();
+                    if (packet.open()) {
+                        if (client.level != null) {
+                            client.setScreen(new BuildBoxScreen(packet));
+                        }
+                    } else if (client.screen instanceof BuildBoxScreen screen) {
+                        screen.refresh(packet);
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(GeologicalSurveyHintPacket.TYPE, (packet, context) ->
+                context.client().execute(() -> GeologicalSurveyHintOverlay.show(packet.message(), packet.typewriter(), packet.lingerMillis())));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> GeologicalSurveyHintOverlay.clear());
+        HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,
+                Identifier.fromNamespaceAndPath("simukraft", "geological_survey_hint"),
+                (graphics, deltaTracker) -> GeologicalSurveyHintOverlay.render(graphics));
+    }
+
+    private static final class CitizenRenderer extends MobRenderer<CitizenEntity, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
+        private static final Identifier SKIN = Identifier.fromNamespaceAndPath("simukraft", "textures/entity/male/custom_male_entity_0.png");
+
+        CitizenRenderer(EntityRendererProvider.Context context) {
+            super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.45F);
+        }
+
+        @Override
+        public HumanoidRenderState createRenderState() {
+            return new HumanoidRenderState();
+        }
+
+        @Override
+        public Identifier getTextureLocation(HumanoidRenderState state) {
+            return SKIN;
+        }
+    }
+}

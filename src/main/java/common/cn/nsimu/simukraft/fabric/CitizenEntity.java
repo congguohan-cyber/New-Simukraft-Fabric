@@ -1,0 +1,104 @@
+package common.cn.nsimu.simukraft.fabric;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+final class CitizenEntity extends PathfinderMob {
+    private final ConstructionWork construction = new ConstructionWork();
+    private final ProductionWork production = new ProductionWork();
+    private boolean seeking;
+    private long directedUntil;
+    private BlockPos directedTarget;
+    private final CitizenRest rest = new CitizenRest();
+
+    CitizenEntity(EntityType<? extends CitizenEntity> type, Level level) {
+        super(type, level);
+    }
+
+    static AttributeSupplier.Builder attributes() {
+        return createMobAttributes().add(Attributes.MAX_HEALTH, 20.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.28D).add(Attributes.FOLLOW_RANGE, 32.0D);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.65D) {
+            @Override
+            public boolean canUse() {
+                return level().getGameTime() >= directedUntil && !seeking && !rest.controlsMovement() && !isSleeping() && !construction.isWorking() && !production.isWorking() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return level().getGameTime() >= directedUntil && !seeking && !rest.controlsMovement() && !isSleeping() && !construction.isWorking() && !production.isWorking() && super.canContinueToUse();
+            }
+        });
+        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F));
+        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level() instanceof ServerLevel level && isAlive()) {
+            rest.tick(level, this);
+        }
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (!player.getItemInHand(hand).isEmpty()) return super.mobInteract(player, hand);
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
+            LifePanel.inspect(serverPlayer, getUUID());
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    void releaseBed(ServerLevel level) {
+        rest.wake(level, this);
+    }
+
+    boolean walkTo(ServerLevel level, BlockPos destination) {
+        var path = getNavigation().createPath(destination, 0);
+        if (path == null || !path.canReach() || !getNavigation().moveTo(path, 1.0)) return false;
+        directedTarget = destination.immutable();
+        directedUntil = level.getGameTime() + 240;
+        return true;
+    }
+
+    private boolean followingOrder(ServerLevel level) {
+        if (directedTarget == null) return false;
+        var navigation = getNavigation();
+        if (level.getGameTime() < directedUntil && !CitizenRest.isRestTime(level) && !rest.controlsMovement()
+                && !isSleeping() && !blockPosition().equals(directedTarget) && level.hasChunkAt(directedTarget)) {
+            // Ending the previous wander goal can stop a path just issued by an RTS command.
+            if (!navigation.isDone()) return true;
+            var retry = navigation.createPath(directedTarget, 0);
+            if (retry != null && retry.canReach() && navigation.moveTo(retry, 1.0)) return true;
+        }
+        if (!rest.controlsMovement()) navigation.stop();
+        directedTarget = null;
+        directedUntil = 0;
+        return false;
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if (followingOrder(level)) return;
+        if (level.getGameTime() % 10 == 0) seeking = CitizenRoutine.occupied(level, this);
+        if (seeking) return;
+        construction.tick(level, this);
+        production.tick(level, this);
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "WTW",
+    "WWW"
+  ],
+  "key": {
+    "W": "minecraft:blue_wool",
+    "T": "minecraft:torch"
+  },
+  "result": {
+    "id": "simukraft:blue_light_block",
+    "count": 8
+  }
+}

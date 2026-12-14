@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "simukraft:build_box"
+    },
+    "title": {
+      "translate": "advancement.simukraft.first_dream.title"
+    },
+    "description": {
+      "translate": "advancement.simukraft.first_dream.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "background": "minecraft:textures/block/bricks.png"
+  },
+  "criteria": {
+    "first_join": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

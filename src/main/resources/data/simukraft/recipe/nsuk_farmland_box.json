@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "CTC",
+    "CCC"
+  ],
+  "key": {
+    "W": "#minecraft:planks",
+    "C": "minecraft:cobblestone",
+    "T": "minecraft:stone_hoe"
+  },
+  "result": {
+    "id": "simukraft:nsuk_farmland_box",
+    "count": 1
+  }
+}

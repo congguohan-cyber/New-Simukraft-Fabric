@@ -1,0 +1,9 @@
+* text=auto
+*.md text eol=lf
+*.py text eol=lf
+*.java text eol=lf
+src/main/resources/** -text
+LICENSE -text
+*.zip binary
+*.ogg binary
+*.png binary

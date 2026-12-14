@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WRB",
+    "YTP",
+    "OGW"
+  ],
+  "key": {
+    "W": "minecraft:white_wool",
+    "R": "minecraft:red_wool",
+    "B": "minecraft:blue_wool",
+    "Y": "minecraft:yellow_wool",
+    "T": "minecraft:torch",
+    "P": "minecraft:purple_wool",
+    "O": "minecraft:orange_wool",
+    "G": "minecraft:green_wool"
+  },
+  "result": {
+    "id": "simukraft:rainbow_light_block",
+    "count": 8
+  }
+}

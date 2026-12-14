@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#$#",
+    "#*#",
+    "%&%"
+  ],
+  "key": {
+    "#": "#minecraft:logs",
+    "$": "#minecraft:planks",
+    "*": "minecraft:barrel",
+    "%": "minecraft:iron_ingot",
+    "&": "minecraft:repeater"
+  },
+  "result": {
+    "id": "simukraft:logistics_client_box",
+    "count": 1
+  }
+}

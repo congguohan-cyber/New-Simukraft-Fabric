@@ -1,0 +1,26 @@
+{
+  "block.light.use": {
+    "subtitle": "simukraft.subtitle.light.use",
+    "sounds": [
+      "simukraft:block/light_use"
+    ]
+  },
+  "block.build_box.place": {
+    "subtitle": "simukraft.subtitle.build_box.place",
+    "sounds": [
+      "simukraft:block/build_box_place"
+    ]
+  },
+  "block.build_box.break": {
+    "subtitle": "simukraft.subtitle.build_box.break",
+    "sounds": [
+      "simukraft:block/build_box_break"
+    ]
+  },
+  "ui.build_box.open": {
+    "subtitle": "simukraft.subtitle.build_box.open",
+    "sounds": [
+      "simukraft:ui/build_box_open"
+    ]
+  }
+}

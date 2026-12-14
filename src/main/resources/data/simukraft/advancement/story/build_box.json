@@ -1,0 +1,25 @@
+{
+  "parent": "simukraft:story/first_dream",
+  "display": {
+    "icon": {
+      "id": "simukraft:build_box"
+    },
+    "title": {
+      "translate": "advancement.simukraft.build_box.title"
+    },
+    "description": {
+      "translate": "advancement.simukraft.build_box.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "craft_build_box": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "simukraft:build_box"
+      }
+    }
+  }
+}

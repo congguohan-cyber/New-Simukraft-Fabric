@@ -1,0 +1,109 @@
+package common.cn.nsimu.simukraft.building;
+
+import com.google.gson.JsonObject;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.Locale;
+import java.util.function.Supplier;
+
+/**
+ * BuildingLocale: 建筑包中文键与 {@code *_en} 英文字段的选择。
+ */
+public final class BuildingLocale {
+    private static volatile MinecraftServer currentServer;
+    private static volatile Supplier<String> clientLanguage;
+
+    public static void setServer(MinecraftServer server) {
+        currentServer = server;
+    }
+
+    public static void setClientLanguage(Supplier<String> language) {
+        clientLanguage = language;
+    }
+
+    private BuildingLocale() {
+    }
+
+    /**
+     * preferEnglish: 当前玩家语言不是中文时用英文字段。
+     * 服务端类加载器看不到 Minecraft 客户端，所以优先读在线玩家上报的语言。
+     */
+    public static boolean preferEnglish() {
+        String language = activeLanguage();
+        return language == null || !language.toLowerCase(Locale.ROOT).startsWith("zh");
+    }
+
+    private static String activeLanguage() {
+        String online = onlinePlayerLanguage();
+        if (online != null) {
+            return online;
+        }
+        Supplier<String> selectedLanguage = clientLanguage;
+        return selectedLanguage == null ? "zh_cn" : selectedLanguage.get();
+    }
+
+    private static String onlinePlayerLanguage() {
+        try {
+            MinecraftServer server = currentServer;
+            if (server == null) {
+                return null;
+            }
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                String language = player.clientInformation().language();
+                if (language != null && !language.isBlank()) {
+                    return language;
+                }
+            }
+        } catch (RuntimeException exception) {
+            return null;
+        }
+        return null;
+    }
+
+    /**
+     * text: 英文客户端优先读 {@code key_en}，缺省回退 {@code key}。
+     */
+    public static String text(JsonObject object, String key, String fallback) {
+        if (preferEnglish()) {
+            String english = raw(object, key + "_en");
+            if (english != null && !english.isBlank()) {
+                return english;
+            }
+        }
+        String value = raw(object, key);
+        return value == null || value.isBlank() ? fallback : value;
+    }
+
+    /**
+     * textAny: 按键名顺序取值，英文客户端先扫每个键的 {@code *_en}。
+     */
+    public static String textAny(JsonObject object, String fallback, String... keys) {
+        if (preferEnglish()) {
+            for (String key : keys) {
+                String english = raw(object, key + "_en");
+                if (english != null && !english.isBlank()) {
+                    return english;
+                }
+            }
+        }
+        for (String key : keys) {
+            String value = raw(object, key);
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return fallback;
+    }
+
+    private static String raw(JsonObject object, String key) {
+        if (object == null || key == null || !object.has(key) || object.get(key).isJsonNull()) {
+            return null;
+        }
+        try {
+            return object.get(key).getAsString();
+        } catch (RuntimeException exception) {
+            return null;
+        }
+    }
+}

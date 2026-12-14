@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "CTC",
+    "CCC"
+  ],
+  "key": {
+    "W": "#minecraft:planks",
+    "C": "minecraft:cobblestone",
+    "T": "minecraft:crafting_table"
+  },
+  "result": {
+    "id": "simukraft:build_box",
+    "count": 1
+  }
+}
