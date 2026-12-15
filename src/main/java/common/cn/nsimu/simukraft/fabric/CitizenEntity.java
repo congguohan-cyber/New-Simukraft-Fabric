@@ -1,7 +1,12 @@
 package common.cn.nsimu.simukraft.fabric;
 
+import common.cn.nsimu.simukraft.city.CityLedger;
+import common.cn.nsimu.simukraft.city.CitizenLife;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -14,6 +19,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 final class CitizenEntity extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FEMALE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BOOLEAN);
     private final ConstructionWork construction = new ConstructionWork();
     private final ProductionWork production = new ProductionWork();
     private boolean seeking;
@@ -23,6 +30,28 @@ final class CitizenEntity extends PathfinderMob {
 
     CitizenEntity(EntityType<? extends CitizenEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SKIN, -1);
+        builder.define(FEMALE, false);
+    }
+
+    int skinIndex() { return entityData.get(SKIN); }
+    boolean female() { return entityData.get(FEMALE); }
+
+    /** 服务端按市民档案补齐外观；-1 表示尚未分配，客户端回退默认皮肤。 */
+    void display(CitizenLife person) {
+        entityData.set(SKIN, person.skinIndex());
+        entityData.set(FEMALE, person.female());
+    }
+
+    /** 测试与调试用：直接指定外观，分配后 tick 不再覆盖。 */
+    void display(int index, boolean female) {
+        entityData.set(SKIN, index);
+        entityData.set(FEMALE, female);
     }
 
     static AttributeSupplier.Builder attributes() {
@@ -53,6 +82,13 @@ final class CitizenEntity extends PathfinderMob {
         super.tick();
         if (level() instanceof ServerLevel level && isAlive()) {
             rest.tick(level, this);
+            if (entityData.get(SKIN) < 0 && level.getGameTime() % 20 == 0) {
+                var city = CityLedger.get(level).cityForCitizen(level.dimension().identifier().toString(), getUUID());
+                if (city != null) {
+                    var person = city.life(getUUID());
+                    if (person != null) display(person);
+                }
+            }
         }
     }
 

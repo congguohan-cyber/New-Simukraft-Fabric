@@ -5,11 +5,17 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 
 /** Identity is the existing resident UUID. Missing profiles in older cities describe adults. */
 public final class CitizenLife {
+    /** 官方 2.3.1 皮肤库数量：男 127 张（0-126）、女 123 张（0-122），分配规则与资源同名。 */
+    public static final int MALE_SKIN_COUNT = 127;
+    public static final int FEMALE_SKIN_COUNT = 123;
+
     private final UUID id;
     private boolean female;
+    private int skin = -1;
     private UUID partner, mother, father, expectingWith;
     private int age, hunger = 20, treatment;
     private long aged = -1, lastDay = -1, pregnancy = -1, recoveringUntil = -1, lastCare = -1, lastMeal = -1;
@@ -39,6 +45,19 @@ public final class CitizenLife {
     public int age() { return age; }
     public boolean female() { return female; }
     public boolean child() { return age < 18; }
+
+    /** 皮肤序号：沿用官方规则 uuid.hashCode 取模，UUID 与性别稳定时重进不变；旧档缺数据时按此派生。 */
+    public int skinIndex() {
+        return skin >= 0 ? skin : Math.floorMod(id.hashCode(), female ? FEMALE_SKIN_COUNT : MALE_SKIN_COUNT);
+    }
+
+    /** 官方皮肤资源路径，序号越界时兜底取模，保证任何输入都能渲染。 */
+    public static Identifier texture(int index, boolean female) {
+        int count = female ? FEMALE_SKIN_COUNT : MALE_SKIN_COUNT;
+        String gender = female ? "female" : "male";
+        return Identifier.fromNamespaceAndPath("simukraft",
+                "textures/entity/" + gender + "/custom_" + gender + "_entity_" + Math.floorMod(index, count) + ".png");
+    }
     public boolean pregnant() { return pregnancy >= 0; }
     public boolean recovering() { return recoveringUntil >= 0; }
     public boolean due(long day) { return pregnant() && day >= pregnancy + 3; }
@@ -156,6 +175,7 @@ public final class CitizenLife {
         if (nursery != null) tag.store("Nursery", BlockPos.CODEC, nursery);
         if (ward != null) tag.store("Ward", BlockPos.CODEC, ward);
         tag.putBoolean("Female", female);
+        tag.putInt("Skin", skinIndex());
         tag.putBoolean("Injured", injured);
         tag.putInt("Age", age);
         tag.putInt("Hunger", hunger);
@@ -179,6 +199,7 @@ public final class CitizenLife {
         life.nursery = tag.read("Nursery", BlockPos.CODEC).orElse(null);
         life.ward = tag.read("Ward", BlockPos.CODEC).orElse(null);
         life.female = tag.getBooleanOr("Female", life.female);
+        life.skin = tag.getIntOr("Skin", -1);
         life.injured = tag.getBooleanOr("Injured", false);
         life.age = Math.clamp(tag.getIntOr("Age", life.age), 1, 999);
         life.hunger = Math.clamp(tag.getIntOr("Hunger", 20), 0, 20);

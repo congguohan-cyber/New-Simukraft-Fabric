@@ -1,6 +1,7 @@
 package common.cn.nsimu.simukraft.fabric;
 
 import common.cn.nsimu.simukraft.building.BuildingLocale;
+import common.cn.nsimu.simukraft.city.CitizenLife;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -81,21 +82,32 @@ public final class SimukraftClient implements ClientModInitializer {
                 (graphics, deltaTracker) -> GeologicalSurveyHintOverlay.render(graphics));
     }
 
-    private static final class CitizenRenderer extends MobRenderer<CitizenEntity, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
-        private static final Identifier SKIN = Identifier.fromNamespaceAndPath("simukraft", "textures/entity/male/custom_male_entity_0.png");
-
+    private static final class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.CitizenRenderState, HumanoidModel<CitizenRenderer.CitizenRenderState>> {
         CitizenRenderer(EntityRendererProvider.Context context) {
             super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.45F);
         }
 
         @Override
-        public HumanoidRenderState createRenderState() {
-            return new HumanoidRenderState();
+        public CitizenRenderState createRenderState() {
+            return new CitizenRenderState();
         }
 
         @Override
-        public Identifier getTextureLocation(HumanoidRenderState state) {
-            return SKIN;
+        public void extractRenderState(CitizenEntity citizen, CitizenRenderState state, float partialTick) {
+            super.extractRenderState(citizen, state, partialTick);
+            state.skinIndex = citizen.skinIndex();
+            state.female = citizen.female();
+        }
+
+        @Override
+        public Identifier getTextureLocation(CitizenRenderState state) {
+            // 皮肤序号未同步时（例如实体刚生成）回退到官方默认男性 0 号皮肤。
+            return CitizenLife.texture(Math.max(0, state.skinIndex), state.female);
+        }
+
+        private static final class CitizenRenderState extends HumanoidRenderState {
+            int skinIndex = -1;
+            boolean female;
         }
     }
 }
