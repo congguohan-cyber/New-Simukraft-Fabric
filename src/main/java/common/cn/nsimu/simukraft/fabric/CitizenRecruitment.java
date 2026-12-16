@@ -31,6 +31,9 @@ final class CitizenRecruitment {
             return showResult(player, "no_space", 0);
         }
         ledger.recordBuilder(city, builder.getUUID());
+        var person = city.life(builder.getUUID());
+        if (person != null) builder.display(person);
+        CitizenVoice.play(level, builder, person, CitizenVoice.Cue.HIRE);
         ResidentialHousing.assignAvailableHome(level, ledger, city);
         SimukraftFabric.LOGGER.info("City {} recruited builder {}", city.cityId(), builder.getUUID());
         return showResult(player, "hired", 1);

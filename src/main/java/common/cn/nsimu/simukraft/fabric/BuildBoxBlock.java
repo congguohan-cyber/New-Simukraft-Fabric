@@ -21,9 +21,9 @@ import net.minecraft.world.phys.BlockHitResult;
 
 final class BuildBoxBlock extends Block {
     static final Identifier ID = Identifier.fromNamespaceAndPath("simukraft", "build_box");
-    private static final SoundEvent PLACE = registerSound("block.build_box.place");
-    private static final SoundEvent BREAK = registerSound("block.build_box.break");
-    private static final SoundEvent OPEN = registerSound("ui.build_box.open");
+    private static final SoundEvent PLACE = SimukraftSounds.BUILD_BOX_PLACE;
+    private static final SoundEvent BREAK = SimukraftSounds.BUILD_BOX_BREAK;
+    private static final SoundEvent OPEN = SimukraftSounds.BUILD_BOX_OPEN;
 
     BuildBoxBlock(Properties properties) {
         super(properties.mapColor(MapColor.WOOD).strength(0.8F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK));
@@ -52,10 +52,5 @@ final class BuildBoxBlock extends Block {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         level.playSound(null, pos, BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
         CityLedger.get(level).releaseBuildBox(level.dimension().identifier().toString(), pos);
-    }
-
-    private static SoundEvent registerSound(String path) {
-        Identifier id = Identifier.fromNamespaceAndPath("simukraft", path);
-        return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
     }
 }

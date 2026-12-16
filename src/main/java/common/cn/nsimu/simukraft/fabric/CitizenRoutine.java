@@ -56,6 +56,9 @@ final class CitizenRoutine {
             if (person.susceptible(availableAdults) && random.nextDouble() < (doctors.contains(person.id()) ? 0.009 : 0.02)) {
                 if (!person.child() && !person.onLeave()) availableAdults--;
                 person.sicken(random.nextBoolean() ? DiseaseType.COLD : DiseaseType.FLU);
+                var sickEntity = active.get(person);
+                if (sickEntity != null && person.disease().isActive())
+                    CitizenVoice.play(level, sickEntity, person, CitizenVoice.Cue.SICK);
             }
         }
         clinics.removeIf(site -> !operating(level, city, site));
@@ -141,7 +144,11 @@ final class CitizenRoutine {
                     || livesWithParents(city, person) || livesWithParents(city, partner)
                     || clinics.stream().noneMatch(c -> covers(home, c))) continue;
             BlockPos spare = spare(level, city, group);
-            if (spare != null && random.nextDouble() < 0.10) person.expect(day, spare);
+            if (spare != null && random.nextDouble() < 0.10 && person.expect(day, spare)) {
+                var mother = level.getEntity(person.id());
+                if (mother instanceof CitizenEntity entity)
+                    CitizenVoice.play(level, entity, person, CitizenVoice.Cue.PREGNANT);
+            }
         }
     }
 
@@ -191,6 +198,10 @@ final class CitizenRoutine {
         var child = CitizenRecruitment.spawn(level, bed, "entity.simukraft.resident");
         if (child == null) return;
         if (!city.newborn(child.getUUID(), parent.id(), bed, day)) { child.discard(); return; }
+        var childLife = city.life(child.getUUID());
+        if (childLife != null) child.display(childLife);
+        var mother = level.getEntity(parent.id());
+        CitizenVoice.play(level, mother instanceof CitizenEntity entity ? entity : child, parent, CitizenVoice.Cue.BIRTH);
         child.getAttribute(Attributes.SCALE).setBaseValue(0.52);
         CityStory.CHILD.grantToMembers(level,city);
     }
@@ -233,6 +244,10 @@ final class CitizenRoutine {
         if (!ShopTrade.trade(level,city,best.shop(),best.deal(),null,1).equals("ok")) return false;
         person.eat(ShopTrade.nutrition(best.deal()));
         buyer.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        var kind = CitizenVoice.mealKind(best.deal().result().stack());
+        if (kind == CitizenVoice.MealKind.BURGER) CitizenVoice.play(level, buyer, person, CitizenVoice.Cue.EAT_BURGER);
+        else if (kind == CitizenVoice.MealKind.BAKERY) CitizenVoice.play(level, buyer, person, CitizenVoice.Cue.EAT_BAKERY);
+        if (person.hunger() >= 20) CitizenVoice.play(level, buyer, person, CitizenVoice.Cue.FULL);
         return true;
     }
 }

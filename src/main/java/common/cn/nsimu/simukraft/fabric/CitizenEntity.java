@@ -15,8 +15,10 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 final class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
@@ -89,14 +91,46 @@ final class CitizenEntity extends PathfinderMob {
                     if (person != null) display(person);
                 }
             }
+            tickVoice(level);
+        }
+    }
+
+    private void tickVoice(ServerLevel level) {
+        if (isSleeping()) return;
+        int stagger = Math.floorMod(getUUID().hashCode(), 80);
+        int phase = tickCount + stagger;
+        boolean builderScan = phase % 20 == 0;
+        boolean zombieScan = phase % 60 == 0;
+        boolean talkScan = phase % 80 == 0;
+        if (!builderScan && !talkScan) return;
+        var city = CityLedger.get(level).cityForCitizen(level.dimension().identifier().toString(), getUUID());
+        if (city == null) return;
+        var data = city.life(getUUID());
+        AABB around = zombieScan || talkScan ? getBoundingBox().inflate(8.0D, 3.0D, 8.0D) : null;
+        if (zombieScan && !level.getEntitiesOfClass(Zombie.class, around,
+                zombie -> zombie.isAlive() && !zombie.isBaby()).isEmpty()) {
+            CitizenVoice.play(level, this, data, CitizenVoice.Cue.FLEE);
+            return;
+        }
+        if (builderScan && CitizenVoice.hasActiveBuildTask(level, getUUID())) {
+            CitizenVoice.tryBuilderApproach(level, this, data);
+            return;
+        }
+        if (!talkScan) return;
+        if (!level.getEntitiesOfClass(Player.class, around, player -> player.isAlive() && !player.isSpectator()).isEmpty()) {
+            CitizenVoice.play(level, this, data, CitizenVoice.nearbyTalkCue(getUUID(), level.getGameTime()));
         }
     }
 
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         if (!player.getItemInHand(hand).isEmpty()) return super.mobInteract(player, hand);
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             LifePanel.inspect(serverPlayer, getUUID());
+            var city = CityLedger.get(serverPlayer.level()).cityForCitizen(
+                    serverPlayer.level().dimension().identifier().toString(), getUUID());
+            CitizenVoice.play(serverPlayer.level(), this, city == null ? null : city.life(getUUID()), CitizenVoice.Cue.PANEL);
+        }
         return net.minecraft.world.InteractionResult.SUCCESS;
     }
 

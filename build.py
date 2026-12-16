@@ -23,6 +23,7 @@ TESTS = (
     "city.CitizenLifeTest",
     "city.PlanningOrderTest",
     "city.CitizenSkinTest",
+    "fabric.CitizenVoiceTest",
 )
 
 

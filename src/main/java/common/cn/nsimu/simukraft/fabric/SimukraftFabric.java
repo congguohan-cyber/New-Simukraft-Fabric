@@ -95,6 +95,12 @@ public final class SimukraftFabric implements ModInitializer {
                 ledger.releaseResident(entity.getUUID());
             }
         });
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
+            if (damageTaken > 0 && entity instanceof CitizenEntity citizen && entity.level() instanceof ServerLevel level) {
+                var city = CityLedger.get(level).cityForCitizen(level.dimension().identifier().toString(), citizen.getUUID());
+                CitizenVoice.play(level, citizen, city == null ? null : city.life(citizen.getUUID()), CitizenVoice.Cue.HURT);
+            }
+        });
         Identifier cityCoreId = Identifier.fromNamespaceAndPath("simukraft", "city_core");
         var blockProperties = BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, cityCoreId))
                 .mapColor(MapColor.METAL).strength(1.0F, 3_600_000.0F).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK);

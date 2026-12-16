@@ -21,9 +21,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 
 final class TalkingLightBlock extends Block {
-    private static final Identifier SOUND_ID = Identifier.fromNamespaceAndPath("simukraft", "block.light.use");
-    private static final SoundEvent SPEECH = Registry.register(BuiltInRegistries.SOUND_EVENT, SOUND_ID,
-            SoundEvent.createVariableRangeEvent(SOUND_ID));
+    private static final SoundEvent SPEECH = SimukraftSounds.LIGHT_USE;
 
     TalkingLightBlock(Properties properties) {
         super(properties.mapColor(MapColor.METAL).strength(1.0F).sound(SoundType.GLASS).lightLevel(state -> 15));

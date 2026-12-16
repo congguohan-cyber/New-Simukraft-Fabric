@@ -40,8 +40,11 @@ final class PopulationGrowth {
                 resident = CitizenRecruitment.spawn(level, core, "entity.simukraft.resident");
             }
             if (resident != null) {
-                if (ledger.addResident(city, resident.getUUID(), bed)) CityStory.MOVED_IN.grantToMembers(level, city);
-                else resident.discard();
+                if (ledger.addResident(city, resident.getUUID(), bed)) {
+                    CityStory.MOVED_IN.grantToMembers(level, city);
+                    var person = city.life(resident.getUUID());
+                    if (person != null) resident.display(person);
+                } else resident.discard();
             }
         }
     }

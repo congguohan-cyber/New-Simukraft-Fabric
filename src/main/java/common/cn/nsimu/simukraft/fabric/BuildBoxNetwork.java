@@ -44,7 +44,15 @@ final class BuildBoxNetwork {
         CityData managed = managedCity(ledger, player, pos);
         if (managed != null) {
             if (packet.worker().isPresent()) {
-                if (ledger.assignBuilder(managed, pos, packet.worker().get())) CityStory.HIRED.grant(player);
+                if (ledger.assignBuilder(managed, pos, packet.worker().get())) {
+                    CityStory.HIRED.grant(player);
+                    var worker = level.getEntity(packet.worker().get());
+                    if (worker instanceof CitizenEntity citizen) {
+                        var person = managed.life(citizen.getUUID());
+                        if (person != null) citizen.display(person);
+                        CitizenVoice.play(level, citizen, person, CitizenVoice.Cue.HIRE);
+                    }
+                }
             } else if (managed.constructionJob(pos) != null && DistrictPanel.canRelease(player, managed, pos)) {
                 ledger.releaseBuildBox(dimension, pos);
             } else {
