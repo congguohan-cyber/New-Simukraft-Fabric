@@ -22,6 +22,7 @@ TESTS = (
     "fabric.OfficeTest",
     "city.CitizenLifeTest",
     "city.PlanningOrderTest",
+    "city.CitizenSkinTest",
 )
 
 
