@@ -46,7 +46,10 @@ final class CitizenRoutine {
             if (life.nextDay(day)) daily.add(life);
             var scale = entity.getAttribute(Attributes.SCALE);
             if (scale != null) {
-                double size = life.child() ? 0.52 + (life.age() - 1) * 0.027 : 1;
+                // 官方渲染缩放：成人 0.9375；儿童按 1~17 岁从 0.45 线性过渡到 0.9375。
+                double size = life.child()
+                        ? 0.45 + Math.clamp((life.age() - 1) / 16.0, 0.0, 1.0) * (0.9375 - 0.45)
+                        : 0.9375;
                 if (scale.getBaseValue() != size) scale.setBaseValue(size);
             }
         }
@@ -202,7 +205,7 @@ final class CitizenRoutine {
         if (childLife != null) child.display(childLife);
         var mother = level.getEntity(parent.id());
         CitizenVoice.play(level, mother instanceof CitizenEntity entity ? entity : child, parent, CitizenVoice.Cue.BIRTH);
-        child.getAttribute(Attributes.SCALE).setBaseValue(0.52);
+        child.getAttribute(Attributes.SCALE).setBaseValue(0.45);
         CityStory.CHILD.grantToMembers(level,city);
     }
 

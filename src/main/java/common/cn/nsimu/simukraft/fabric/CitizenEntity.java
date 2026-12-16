@@ -1,5 +1,6 @@
 package common.cn.nsimu.simukraft.fabric;
 
+import common.cn.nsimu.simukraft.building.ConstructionPhase;
 import common.cn.nsimu.simukraft.city.CityLedger;
 import common.cn.nsimu.simukraft.city.CitizenLife;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +24,7 @@ import net.minecraft.world.phys.AABB;
 final class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FEMALE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> WORKING = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BOOLEAN);
     private final ConstructionWork construction = new ConstructionWork();
     private final ProductionWork production = new ProductionWork();
     private boolean seeking;
@@ -39,10 +41,12 @@ final class CitizenEntity extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(SKIN, -1);
         builder.define(FEMALE, false);
+        builder.define(WORKING, false);
     }
 
     int skinIndex() { return entityData.get(SKIN); }
     boolean female() { return entityData.get(FEMALE); }
+    boolean working() { return entityData.get(WORKING); }
 
     /** 服务端按市民档案补齐外观；-1 表示尚未分配，客户端回退默认皮肤。 */
     void display(CitizenLife person) {
@@ -165,10 +169,30 @@ final class CitizenEntity extends PathfinderMob {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
-        if (followingOrder(level)) return;
+        if (followingOrder(level)) { setWorking(false); return; }
         if (level.getGameTime() % 10 == 0) seeking = CitizenRoutine.occupied(level, this);
-        if (seeking) return;
+        if (seeking) { setWorking(false); return; }
         construction.tick(level, this);
         production.tick(level, this);
+        boolean working = visuallyWorking(level);
+        if (entityData.get(WORKING) != working) entityData.set(WORKING, working);
+    }
+
+    private void setWorking(boolean working) {
+        if (entityData.get(WORKING) != working) entityData.set(WORKING, working);
+    }
+
+    /** 施工挥臂只在真正干活时播放：走路、停工、休息、夜里都不算。 */
+    private boolean visuallyWorking(ServerLevel level) {
+        if (isSleeping() || rest.controlsMovement() || CitizenRest.isRestTime(level)) return false;
+        if (production.isWorking()) return true;
+        if (!construction.isWorking()) return false;
+        var city = CityLedger.get(level).cityForConstructionWorker(level.dimension().identifier().toString(), getUUID());
+        if (city == null) return false;
+        var job = city.jobForWorker(getUUID());
+        if (job == null) return false;
+        if (job.planningActive()) return true;
+        var phase = job.phase();
+        return phase == ConstructionPhase.QUEUED || phase == ConstructionPhase.ROUTE || phase == ConstructionPhase.WORKING;
     }
 }

@@ -12,11 +12,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -82,9 +81,10 @@ public final class SimukraftClient implements ClientModInitializer {
                 (graphics, deltaTracker) -> GeologicalSurveyHintOverlay.render(graphics));
     }
 
-    private static final class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.CitizenRenderState, HumanoidModel<CitizenRenderer.CitizenRenderState>> {
+    private static final class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderState, PlayerModel> {
         CitizenRenderer(EntityRendererProvider.Context context) {
-            super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.45F);
+            // 官方对男女居民都使用 PLAYER_SLIM 细臂模型。
+            super(context, new CitizenModel(context.bakeLayer(ModelLayers.PLAYER_SLIM)), 0.45F);
         }
 
         @Override
@@ -97,17 +97,20 @@ public final class SimukraftClient implements ClientModInitializer {
             super.extractRenderState(citizen, state, partialTick);
             state.skinIndex = citizen.skinIndex();
             state.female = citizen.female();
+            state.working = citizen.working();
+            // 皮肤第二层（帽子、外套、袖子、裤腿）全部启用，与官方渲染一致。
+            state.showHat = true;
+            state.showJacket = true;
+            state.showLeftPants = true;
+            state.showRightPants = true;
+            state.showLeftSleeve = true;
+            state.showRightSleeve = true;
         }
 
         @Override
         public Identifier getTextureLocation(CitizenRenderState state) {
             // 皮肤序号未同步时（例如实体刚生成）回退到官方默认男性 0 号皮肤。
             return CitizenLife.texture(Math.max(0, state.skinIndex), state.female);
-        }
-
-        private static final class CitizenRenderState extends HumanoidRenderState {
-            int skinIndex = -1;
-            boolean female;
         }
     }
 }
