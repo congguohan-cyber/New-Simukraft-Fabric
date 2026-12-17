@@ -1,6 +1,5 @@
 package common.cn.nsimu.simukraft.fabric;
 
-import common.cn.nsimu.simukraft.building.ConstructionPhase;
 import common.cn.nsimu.simukraft.city.CityLedger;
 import common.cn.nsimu.simukraft.city.CitizenLife;
 import net.minecraft.server.level.ServerLevel;
@@ -28,6 +27,7 @@ final class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> WORKING = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BOOLEAN);
     private final ConstructionWork construction = new ConstructionWork();
     private final ProductionWork production = new ProductionWork();
+    private long workSwingUntil;
     private boolean seeking;
     private long directedUntil;
     private BlockPos directedTarget;
@@ -178,25 +178,17 @@ final class CitizenEntity extends PathfinderMob {
         if (seeking) { setWorking(false); return; }
         construction.tick(level, this);
         production.tick(level, this);
-        boolean working = visuallyWorking(level);
-        if (entityData.get(WORKING) != working) entityData.set(WORKING, working);
+        setWorking(!isSleeping() && !rest.controlsMovement() && !CitizenRest.isRestTime(level)
+                && level.getGameTime() < workSwingUntil);
     }
 
     private void setWorking(boolean working) {
+        if (!working) workSwingUntil = 0;
         if (entityData.get(WORKING) != working) entityData.set(WORKING, working);
     }
 
-    /** 施工挥臂只在真正干活时播放：走路、停工、休息、夜里都不算。 */
-    private boolean visuallyWorking(ServerLevel level) {
-        if (isSleeping() || rest.controlsMovement() || CitizenRest.isRestTime(level)) return false;
-        if (production.isWorking()) return true;
-        if (!construction.isWorking()) return false;
-        var city = CityLedger.get(level).cityForConstructionWorker(level.dimension().identifier().toString(), getUUID());
-        if (city == null) return false;
-        var job = city.jobForWorker(getUUID());
-        if (job == null) return false;
-        if (job.planningActive()) return true;
-        var phase = job.phase();
-        return phase == ConstructionPhase.QUEUED || phase == ConstructionPhase.ROUTE || phase == ConstructionPhase.WORKING;
+    void swingAtWork(int ticks) {
+        swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        workSwingUntil = level().getGameTime() + ticks;
     }
 }

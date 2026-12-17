@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.*;
@@ -135,7 +134,7 @@ final class PlannerWork {
             if (output.put(stores,drop)) output.commit();
             else Block.popResource(level,pos,drop);
         }
-        worker.swing(InteractionHand.MAIN_HAND);
+        worker.swingAtWork(10);
         return order.advance(true);
     }
 }

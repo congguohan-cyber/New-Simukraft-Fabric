@@ -11,7 +11,6 @@ import java.util.LinkedHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -59,7 +58,7 @@ final class ProductionWork {
         if (before != site.progress() || stocked != site.stocked()) ledger.setDirty();
         site.status(result);
         switch (result) {
-            case "work", "done", "irrigate", "fertilize", "plant", "harvest" -> worker.swing(InteractionHand.MAIN_HAND);
+            case "work", "done", "irrigate", "fertilize", "plant", "harvest" -> worker.swingAtWork(10);
         }
     }
 

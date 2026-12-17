@@ -20,7 +20,7 @@ public final class CitizenVoiceTest {
                 net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(lookup)
                         .forEach(pending -> pending.apply());
             }
-            CitizenVoice.clearLocksForTest();
+            CitizenVoice.clearSession();
             UUID id = new UUID(0, 2);
             assert CitizenVoice.nearbyTalkCue(id, 0L) == CitizenVoice.Cue.GREET : "First contact should greet";
             CitizenVoice.markCooldown(id, CitizenVoice.Cue.GREET, 0L);
@@ -41,6 +41,12 @@ public final class CitizenVoiceTest {
             assert !CitizenVoice.tryAmbientLock("overworld", 10L) : "Only one ambient speaker per level";
             assert CitizenVoice.tryAmbientLock("the_nether", 10L);
             assert CitizenVoice.tryAmbientLock("overworld", CitizenVoice.AMBIENT_LOCK_TICKS);
+
+            assert CitizenVoice.tryAmbientLock("overworld", 100000L);
+            CitizenVoice.markCooldown(id, CitizenVoice.Cue.GREET, 100000L);
+            CitizenVoice.clearSession();
+            assert CitizenVoice.tryAmbientLock("overworld", 10L) : "A new world inherited an ambient lock";
+            assert !CitizenVoice.isCoolingDown(id, CitizenVoice.Cue.GREET, 10L);
 
             assert CitizenVoice.mealKind(new ItemStack(Items.BREAD)) == CitizenVoice.MealKind.BAKERY;
             assert CitizenVoice.mealKind(new ItemStack(Items.COOKIE)) == CitizenVoice.MealKind.BAKERY;

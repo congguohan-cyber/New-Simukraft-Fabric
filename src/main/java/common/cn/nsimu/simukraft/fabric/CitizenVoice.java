@@ -143,7 +143,7 @@ final class CitizenVoice {
         return true;
     }
 
-    static void clearLocksForTest() {
+    static void clearSession() {
         COOLDOWNS.clear();
         AMBIENT_LOCKS.clear();
         BUILD_NEARBY.clear();

@@ -53,4 +53,4 @@ python build.py --profile "D:\Minecraft\versions\Fabric-26.1.2" --java-home "D:\
 
 ## 来源与许可
 
-感谢 [MeteorPointer 与原项目贡献者](https://github.com/MeteorPointer/New-Simukraft-1.21.1/graphs/contributors)。本项目以[官方 2.3.1](https://modrinth.com/mod/new-sim-u-kraft/version/yEV2UXRt) 为玩法参考，沿用[上游源码与资源](https://github.com/MeteorPointer/New-Simukraft-1.21.1/tree/444141fc1b975f04d3060d6204adfe3ff6825ade)，改写了 Fabric 注册、交互界面、网络通信和数据保存等部分。最新发布为 `0.1.0-alpha.38`（2026-12-14）；仓库源码已更新至 `0.1.0-alpha.42`（市民皮肤、NPC 语音、人物渲染与穿门寻路，待发布）。按 [GPL-3.0-only](LICENSE) 发布。
+感谢 [MeteorPointer 与原项目贡献者](https://github.com/MeteorPointer/New-Simukraft-1.21.1/graphs/contributors)。本项目以[官方 2.3.1](https://modrinth.com/mod/new-sim-u-kraft/version/yEV2UXRt) 为玩法参考，沿用[上游源码与资源](https://github.com/MeteorPointer/New-Simukraft-1.21.1/tree/444141fc1b975f04d3060d6204adfe3ff6825ade)，改写了 Fabric 注册、交互界面、网络通信和数据保存等部分。最新发布为 `0.1.0-alpha.38`（2026-12-14）；仓库源码已更新至 `0.1.0-alpha.43`（修复施工寻路、工作动画与跨存档语音冷却，待发布）。按 [GPL-3.0-only](LICENSE) 发布。

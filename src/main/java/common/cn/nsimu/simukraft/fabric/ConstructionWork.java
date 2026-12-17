@@ -43,6 +43,10 @@ final class ConstructionWork {
     private List<ConstructionDecorations.Placement> decorations = List.of();
     private Map<BlockPos, CompoundTag> blockDetails = Map.of();
     private boolean working;
+    private BlockPos routeTarget;
+    private Vec3 lastRoutePosition;
+    private long lastMovement;
+
 
     boolean isWorking() {
         return working;
@@ -126,12 +130,10 @@ final class ConstructionWork {
             return;
         }
         if (builder.distanceToSqr(Vec3.atCenterOf(pos)) > 100.0D) {
-            if (builder.getNavigation().isDone()) {
-                builder.getNavigation().moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 1.0D);
-            }
-            ledger.updateConstructionPhase(job, ConstructionPhase.ROUTE);
+            ledger.updateConstructionPhase(job, approach(level, builder, pos));
             return;
         }
+        routeTarget = null;
         long charge = site.chargeForEntry(entry);
         if (charge > Math.round(city.funds() * 100.0D)) {
             builder.getNavigation().stop();
@@ -157,7 +159,8 @@ final class ConstructionWork {
             return;
         }
         if (builderNeedsToStepAside(level, builder, pos, target)) {
-            ledger.updateConstructionPhase(job, ConstructionPhase.ROUTE);
+            ledger.updateConstructionPhase(job, builder.getNavigation().isDone()
+                    ? ConstructionPhase.BLOCKED : ConstructionPhase.ROUTE);
             return;
         }
         builder.getNavigation().stop();
@@ -188,7 +191,35 @@ final class ConstructionWork {
             return;
         }
         advance(level, ledger, city, job, charge);
-        builder.swing(InteractionHand.MAIN_HAND);
+        if (job.phase() == ConstructionPhase.COMPLETE) builder.swing(InteractionHand.MAIN_HAND);
+        else builder.swingAtWork(20);
+    }
+
+    private ConstructionPhase approach(ServerLevel level, CitizenEntity builder, BlockPos target) {
+        var navigation = builder.getNavigation();
+        long now = level.getGameTime();
+        if (!target.equals(routeTarget)) {
+            routeTarget = target;
+            lastRoutePosition = builder.position();
+            lastMovement = now;
+            navigation.stop();
+        } else if (builder.position().distanceToSqr(lastRoutePosition) >= 0.25D) {
+            lastRoutePosition = builder.position();
+            lastMovement = now;
+        }
+        boolean stalled = now - lastMovement >= 80;
+        if (navigation.isDone() || stalled) {
+            navigation.stop();
+            var path = navigation.createPath(target, 0);
+            if (path == null || path.getEndNode() == null) return ConstructionPhase.BLOCKED;
+            // A distant job can need several partial paths before it is within building reach.
+            var end = Vec3.atBottomCenterOf(path.getEndNode().asBlockPos());
+            if (!path.canReach() && end.distanceToSqr(Vec3.atCenterOf(target)) > 100.0D
+                    && end.distanceToSqr(Vec3.atCenterOf(target)) >= builder.distanceToSqr(Vec3.atCenterOf(target)) - 1)
+                return ConstructionPhase.BLOCKED;
+            if (!navigation.moveTo(path, 1.0D)) return ConstructionPhase.BLOCKED;
+        }
+        return stalled ? ConstructionPhase.BLOCKED : ConstructionPhase.ROUTE;
     }
 
     private static boolean builderNeedsToStepAside(ServerLevel level, CitizenEntity builder, BlockPos pos,
@@ -226,6 +257,7 @@ final class ConstructionWork {
     }
 
     private void loadPlan(ServerLevel level, CityLedger ledger, CityData city, ConstructionSite site) {
+        routeTarget = null;
         loadedSite = site.id();
         loadedTerritoryRevision = ledger.territoryRevision();
         loadedBlueprintRevision = BuildingStructureService.revision();

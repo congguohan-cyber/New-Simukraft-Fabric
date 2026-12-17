@@ -63,7 +63,10 @@ public final class SimukraftFabric implements ModInitializer {
                 common.cn.nsimu.simukraft.exchange.ExchangeCompanyLoader.INSTANCE);
         DecorativeBlocks.register();
         ServerLifecycleEvents.SERVER_STARTED.register(BuildingLocale::setServer);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BuildingLocale.setServer(null));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            BuildingLocale.setServer(null);
+            CitizenVoice.clearSession();
+        });
         FabricDefaultAttributeRegistry.register(CITIZEN, CitizenEntity.attributes());
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getAllLevels().forEach(level -> {
             PopulationGrowth.tick(level);
