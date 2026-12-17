@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.monster.zombie.Zombie;
@@ -68,6 +69,9 @@ final class CitizenEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // 市民能穿过关闭的木门（回家、上班、消费、就医都要进门），经过后原版目标会把门关回。
+        getNavigation().setCanOpenDoors(true);
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.65D) {
             @Override
             public boolean canUse() {
