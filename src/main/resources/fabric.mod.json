@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "simukraft",
-  "version": "0.1.0-alpha.43",
+  "version": "0.1.0-alpha.44",
   "name": "新：模拟大都市 · Fabric 测试版",
   "description": "Independent development build of the New: Sim-U-Kraft city core and city records for Minecraft 26.1.2.",
   "license": "GPL-3.0-only",

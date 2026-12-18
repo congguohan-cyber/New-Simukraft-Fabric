@@ -10,6 +10,7 @@ public enum ConstructionPhase implements StringRepresentable {
     FUNDS("funds"),
     BLOCKED("blocked"),
     ROUTE("route"),
+    ROUTE_BLOCKED("route_blocked"),
     BLUEPRINT("blueprint"),
     SPECIAL_DATA("special_data"),
     FINISHING("finishing"),

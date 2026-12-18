@@ -97,6 +97,9 @@ final class BuildBoxScreen extends Screen {
                 () -> show(View.CATEGORIES)).active = state.assigned();
         button(left + 30 + columnWidth * 2, y, columnWidth, Component.translatable("gui.build_box.fire_employee"),
                 () -> show(View.CONFIRM_FIRE)).active = state.canFire();
+        if (state.canFire() && state.needsMaterials()) {
+            button(left + 14, y + 54, rowWidth, WorksPanel.text("shortage"), () -> tools("shortage 0"));
+        }
         button(left+14,y+29,(rowWidth-8)/2,WorksPanel.text("plan"),() -> tools("plan")).active = state.canFire();
         button(left+18+rowWidth/2,y+29,(rowWidth-8)/2,WorksPanel.text("list"),() -> tools("list 0"));
     }

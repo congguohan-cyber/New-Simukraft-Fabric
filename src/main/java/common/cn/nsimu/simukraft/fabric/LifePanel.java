@@ -20,6 +20,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 final class LifePanel {
     private static final String GUI = "gui.simukraft.life.";
+    private static final List<String> GUIDE_PAGES = List.of("growth", "income", "found", "land",
+            "build", "supply", "jobs", "factory", "logistics", "trouble", "chapter2",
+            "chapter4", "chapter5", "chapter6", "chapter7");
+
     private LifePanel() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
@@ -58,10 +62,20 @@ final class LifePanel {
         if (parts[0].equals("guide")) {
             if (!LifeItems.holds(player, "guide_book")) return 0;
             int n = number(parts[1]);
-            if (n < 0 || n > 7) return 0;
+            if (n < 0 || n > GUIDE_PAGES.size()) return 0;
             var actions = new ArrayList<ActionButton>();
-            pages(actions,"guide ",n,8);
-            show(player,text("guide"),List.of(new PlainMessage(text("chapter"+n),340)),actions);
+            if (n == 0) {
+                for (int i = 0; i < GUIDE_PAGES.size(); i++) {
+                    actions.add(button(text("topic." + GUIDE_PAGES.get(i)), "guide " + (i + 1)));
+                }
+                show(player, text("guide"), List.of(new PlainMessage(text("intro"), 340)), actions);
+            } else {
+                String topic = GUIDE_PAGES.get(n - 1);
+                if (n > 1) actions.add(button(text("prev"), "guide " + (n - 1)));
+                actions.add(button(text("contents"), "guide 0"));
+                if (n < GUIDE_PAGES.size()) actions.add(button(text("next"), "guide " + (n + 1)));
+                show(player, text("topic." + topic), List.of(new PlainMessage(text(topic), 340)), actions);
+            }
             return 1;
         }
         for (var city : ledger.citiesIn(player.level().dimension().identifier().toString())) {

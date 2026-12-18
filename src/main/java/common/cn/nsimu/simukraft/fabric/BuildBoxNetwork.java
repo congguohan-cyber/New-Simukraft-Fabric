@@ -85,7 +85,8 @@ final class BuildBoxNetwork {
                                 + job.phase().getSerializedName()));
         if (job != null && job.planning()!=null) siteSummary = WorksPanel.status(job.planning());
         ServerPlayNetworking.send(player, new State(pos, open, employee, available,
-                assigned != null && assigned == managed, cityLevel, siteSummary));
+                assigned != null && assigned == managed, cityLevel, siteSummary,
+                site != null && !job.planningActive() && job.entries() < site.totalBlocks()));
     }
 
     static List<Candidate> candidates(ServerLevel level, CityData city) {
@@ -127,14 +128,15 @@ final class BuildBoxNetwork {
     }
 
     record State(BlockPos pos, boolean open, Optional<Component> employee, List<Candidate> candidates,
-                 boolean canFire, int cityLevel, Component siteSummary)
+                 boolean canFire, int cityLevel, Component siteSummary, boolean needsMaterials)
             implements CustomPacketPayload {
-        static final Type<State> TYPE = new Type<>(Identifier.fromNamespaceAndPath("simukraft", "build_box_state_v2"));
+        static final Type<State> TYPE = new Type<>(Identifier.fromNamespaceAndPath("simukraft", "build_box_state_v3"));
         static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, State::pos, ByteBufCodecs.BOOL, State::open,
                 ByteBufCodecs.optional(ComponentSerialization.STREAM_CODEC), State::employee,
                 Candidate.CODEC.apply(ByteBufCodecs.list()), State::candidates, ByteBufCodecs.BOOL, State::canFire,
-                ByteBufCodecs.VAR_INT, State::cityLevel, ComponentSerialization.STREAM_CODEC, State::siteSummary, State::new);
+                ByteBufCodecs.VAR_INT, State::cityLevel, ComponentSerialization.STREAM_CODEC, State::siteSummary,
+                ByteBufCodecs.BOOL, State::needsMaterials, State::new);
 
         boolean assigned() { return employee.isPresent(); }
         boolean canHire() { return !candidates.isEmpty(); }

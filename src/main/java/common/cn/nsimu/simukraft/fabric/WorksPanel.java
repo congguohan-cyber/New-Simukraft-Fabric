@@ -76,6 +76,35 @@ final class WorksPanel {
             var lines = new ArrayList<DialogBody>();
             var actions = new ArrayList<ActionButton>();
             var inputs = new ArrayList<Input>();
+            if (action.equals("shortage") && parts.length == 5) {
+                if (job == null || job.site() == null || job.planningActive() || job.entries() >= job.site().totalBlocks()) {
+                    return message(player, "no_order");
+                }
+                int page = Integer.parseInt(parts[4]);
+                if (page < 0) return 0;
+                var report = ConstructionStock.inspect(level, city, job);
+                if (report == null) return message(player, "unavailable");
+                int last = Math.max(0, (report.rows().size() - 1) / 5);
+                page = Math.min(page, last);
+                lines.add(line("order", job.site().displayName(), job.entries(), job.site().totalBlocks(),
+                        Component.translatable("gui.simukraft.build_box.phase." + job.phase().getSerializedName())));
+                lines.add(line("supply_help"));
+                if (report.unloaded()) lines.add(line("unloaded"));
+                if (report.rows().isEmpty()) lines.add(line("no_supply"));
+                for (var row : report.rows().stream().skip(page * 5L).limit(5).toList()) {
+                    var stack = MarketService.stack(net.minecraft.resources.Identifier.parse(row.item()));
+                    var name = stack.isEmpty() ? Component.literal(row.item()) : stack.getHoverName();
+                    var label = text(row.current() ? "current" : "material", name, row.required(),
+                            row.nearby(), row.required() - row.missing(), row.missing());
+                    lines.add(new PlainMessage(label.copy().withStyle(row.missing() > 0
+                            ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.GREEN), 360));
+                }
+                if (page > 0) actions.add(button(text("previous"), prefix + "shortage " + (page - 1)));
+                actions.add(button(text("recount", page + 1, last + 1), prefix + "shortage " + page));
+                if (page < last) actions.add(button(text("next"), prefix + "shortage " + (page + 1)));
+                show(player, "shortage", lines, List.of(), actions);
+                return 1;
+            }
             var previous = QUOTES.remove(player);
             if (action.equals("list") && parts.length==5) {
                 int page = Integer.parseInt(parts[4]);

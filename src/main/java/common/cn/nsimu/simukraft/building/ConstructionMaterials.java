@@ -1,5 +1,7 @@
 package common.cn.nsimu.simukraft.building;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -29,15 +31,7 @@ public final class ConstructionMaterials {
 
     public static Supply findSupply(ServerLevel level, BlockPos box, Set<String> accepted,
                                     java.util.function.Predicate<BlockPos> allowed) {
-        for (Direction side : Direction.values()) {
-            BlockPos pos = box.relative(side);
-            if (!allowed.test(pos) || locked(level,pos)) {
-                continue;
-            }
-            Container container = nearbyContainer(level, pos, allowed);
-            if (container == null) {
-                continue;
-            }
+        for (Container container : supplies(level, box, allowed)) {
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
                 ItemStack stack = container.getItem(slot);
                 if (!stack.isEmpty() && accepted.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) {
@@ -46,6 +40,18 @@ public final class ConstructionMaterials {
             }
         }
         return null;
+    }
+
+    public static List<Container> supplies(ServerLevel level, BlockPos box,
+                                           java.util.function.Predicate<BlockPos> allowed) {
+        var supplies = new ArrayList<Container>();
+        for (Direction side : Direction.values()) {
+            BlockPos pos = box.relative(side);
+            if (!allowed.test(pos) || locked(level, pos)) continue;
+            Container container = nearbyContainer(level, pos, allowed);
+            if (container != null) supplies.add(container);
+        }
+        return supplies;
     }
 
     private static boolean locked(ServerLevel level, BlockPos pos) {

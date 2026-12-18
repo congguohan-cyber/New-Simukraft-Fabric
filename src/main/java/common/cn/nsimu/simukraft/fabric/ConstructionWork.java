@@ -160,7 +160,7 @@ final class ConstructionWork {
         }
         if (builderNeedsToStepAside(level, builder, pos, target)) {
             ledger.updateConstructionPhase(job, builder.getNavigation().isDone()
-                    ? ConstructionPhase.BLOCKED : ConstructionPhase.ROUTE);
+                    ? ConstructionPhase.ROUTE_BLOCKED : ConstructionPhase.ROUTE);
             return;
         }
         builder.getNavigation().stop();
@@ -210,16 +210,17 @@ final class ConstructionWork {
         boolean stalled = now - lastMovement >= 80;
         if (navigation.isDone() || stalled) {
             navigation.stop();
-            var path = navigation.createPath(target, 0);
-            if (path == null || path.getEndNode() == null) return ConstructionPhase.BLOCKED;
+            // The work radius permits stopping short of an occupied or solid target.
+            var path = navigation.createPath(target, 8);
+            if (path == null || path.getEndNode() == null) return ConstructionPhase.ROUTE_BLOCKED;
             // A distant job can need several partial paths before it is within building reach.
             var end = Vec3.atBottomCenterOf(path.getEndNode().asBlockPos());
             if (!path.canReach() && end.distanceToSqr(Vec3.atCenterOf(target)) > 100.0D
                     && end.distanceToSqr(Vec3.atCenterOf(target)) >= builder.distanceToSqr(Vec3.atCenterOf(target)) - 1)
-                return ConstructionPhase.BLOCKED;
-            if (!navigation.moveTo(path, 1.0D)) return ConstructionPhase.BLOCKED;
+                return ConstructionPhase.ROUTE_BLOCKED;
+            if (!navigation.moveTo(path, 1.0D)) return ConstructionPhase.ROUTE_BLOCKED;
         }
-        return stalled ? ConstructionPhase.BLOCKED : ConstructionPhase.ROUTE;
+        return stalled ? ConstructionPhase.ROUTE_BLOCKED : ConstructionPhase.ROUTE;
     }
 
     private static boolean builderNeedsToStepAside(ServerLevel level, CitizenEntity builder, BlockPos pos,
