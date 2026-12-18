@@ -138,9 +138,6 @@ final class ProductionWork {
         String result;
         if (recipe.operation() != IndustryCatalog.Operation.CRAFT) {
             result = AnimalWork.perform(level, site, plan, recipe, transfer, output);
-            if (recipe.operation() == IndustryCatalog.Operation.SHEAR && "done".equals(result)) {
-                CitizenVoice.play(level, worker, city.life(worker.getUUID()), CitizenVoice.Cue.SHEARS);
-            }
         } else {
             if (plan.animal() != null && AnimalWork.adults(level, site, plan).isEmpty()) return "animals";
             var random = level.getRandom();

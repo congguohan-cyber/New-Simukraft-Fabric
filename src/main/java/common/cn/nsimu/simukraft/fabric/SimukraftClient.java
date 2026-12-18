@@ -17,6 +17,9 @@ import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
 import org.lwjgl.glfw.GLFW;
 
 public final class SimukraftClient implements ClientModInitializer {
@@ -95,8 +98,11 @@ public final class SimukraftClient implements ClientModInitializer {
         @Override
         public void extractRenderState(CitizenEntity citizen, CitizenRenderState state, float partialTick) {
             super.extractRenderState(citizen, state, partialTick);
-            state.skinIndex = citizen.skinIndex();
-            state.female = citizen.female();
+            state.id = citizen.getId();
+            var texture = CitizenLife.texture(Math.max(0, citizen.skinIndex()), citizen.female());
+            // Avatar layers and renderer extensions also read the skin directly from the state.
+            state.skin = PlayerSkin.insecure(new ClientAsset.ResourceTexture(texture, texture),
+                    null, null, PlayerModelType.SLIM);
             state.working = citizen.working();
             // 皮肤第二层（帽子、外套、袖子、裤腿）全部启用，与官方渲染一致。
             state.showHat = true;
@@ -110,7 +116,7 @@ public final class SimukraftClient implements ClientModInitializer {
         @Override
         public Identifier getTextureLocation(CitizenRenderState state) {
             // 皮肤序号未同步时（例如实体刚生成）回退到官方默认男性 0 号皮肤。
-            return CitizenLife.texture(Math.max(0, state.skinIndex), state.female);
+            return state.skin.body().texturePath();
         }
     }
 }

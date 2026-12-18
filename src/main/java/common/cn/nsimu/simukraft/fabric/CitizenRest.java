@@ -38,10 +38,8 @@ final class CitizenRest {
             if (returningHome) {
                 citizen.getNavigation().stop();
             }
-            boolean wasSleeping = citizen.getSleepingPos().isPresent();
             returningHome = false;
             wake(level, citizen);
-            if (wasSleeping) CitizenVoice.play(level, citizen, life, CitizenVoice.Cue.MORNING);
             bedside = null;
             return;
         }
@@ -50,7 +48,6 @@ final class CitizenRest {
             // Stop the previous work or wander path once, then let the home path run normally.
             citizen.getNavigation().stop();
             returningHome = true;
-            CitizenVoice.play(level, citizen, life, CitizenVoice.Cue.EVENING);
         }
         var availability = ResidentialHousing.bedAvailability(level, home, clinic);
         if (citizen.isSleeping()) {
@@ -73,7 +70,6 @@ final class CitizenRest {
         BlockPos foot = home.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite());
         Set<BlockPos> candidates = bedsideCandidates(level, citizen, home, foot);
         if (candidates.contains(citizen.blockPosition())) {
-            CitizenVoice.play(level, citizen, life, CitizenVoice.Cue.YAWN);
             sleep(citizen, home, citizen.blockPosition());
             return;
         }
@@ -92,7 +88,6 @@ final class CitizenRest {
         // to a nearby, collision-free bedside in a loaded chunk.
         for (BlockPos point : candidates) {
             if (citizen.distanceToSqr(Vec3.atBottomCenterOf(point)) <= 32.0D * 32.0D) {
-                CitizenVoice.play(level, citizen, life, CitizenVoice.Cue.YAWN);
                 sleep(citizen, home, point);
                 return;
             }

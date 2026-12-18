@@ -18,6 +18,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
@@ -158,7 +163,7 @@ final class ConstructionWork {
             ledger.updateConstructionPhase(job, ConstructionPhase.BLOCKED);
             return;
         }
-        if (builderNeedsToStepAside(level, builder, pos, target)) {
+        if (builderNeedsToStepAside(level, builder, pos, target, entry)) {
             ledger.updateConstructionPhase(job, builder.getNavigation().isDone()
                     ? ConstructionPhase.ROUTE_BLOCKED : ConstructionPhase.ROUTE);
             return;
@@ -223,27 +228,53 @@ final class ConstructionWork {
         return stalled ? ConstructionPhase.ROUTE_BLOCKED : ConstructionPhase.ROUTE;
     }
 
-    private static boolean builderNeedsToStepAside(ServerLevel level, CitizenEntity builder, BlockPos pos,
-                                                   BlockState target) {
+    private boolean builderNeedsToStepAside(ServerLevel level, CitizenEntity builder, BlockPos pos,
+                                            BlockState target, int entry) {
         VoxelShape collision = target.getCollisionShape(level, pos, CollisionContext.of(builder))
                 .move(pos.getX(), pos.getY(), pos.getZ());
         var bounds = builder.getBoundingBox();
         if (!Shapes.joinIsNotEmpty(collision, Shapes.create(bounds), BooleanOp.AND)) return false;
+
+        // Discard an approach path whose destination is now inside the blueprint.
         var navigation = builder.getNavigation();
-        if (navigation.isDone()) {
-            var feet = builder.blockPosition();
-            var candidates = new LinkedHashSet<BlockPos>();
-            for (var point : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 1, 2))) {
-                var offset = Vec3.atBottomCenterOf(point).subtract(builder.position());
-                if (CitizenRest.canStand(level, builder, point)
-                        && !Shapes.joinIsNotEmpty(collision, Shapes.create(bounds.move(offset)), BooleanOp.AND)) {
-                    candidates.add(point.immutable());
+        navigation.stop();
+        var feet = builder.blockPosition();
+        var candidates = new LinkedHashSet<BlockPos>();
+        Vec3 best = null;
+        double score = Double.POSITIVE_INFINITY;
+        for (var point : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 1, 2))) {
+            if (!CitizenRest.canStand(level, builder, point)
+                    || WalkNodeEvaluator.getPathTypeStatic(builder, point) != PathType.WALKABLE) continue;
+            var offset = Vec3.atBottomCenterOf(point).subtract(builder.position());
+            var destination = bounds.move(offset);
+            if (Shapes.joinIsNotEmpty(collision, Shapes.create(destination), BooleanOp.AND)) continue;
+            candidates.add(point.immutable());
+
+            // Only take a single level step directly. Let navigation handle stairs and detours.
+            if (point.distManhattan(feet) > 1 || Math.abs(offset.y) > 1.0E-5) continue;
+            var swept = bounds.expandTowards(offset);
+            if (!level.noCollision(builder, swept) || !level.getEntitiesOfClass(LivingEntity.class, swept,
+                    other -> other != builder && !other.isSpectator()).isEmpty()) continue;
+            double cost = offset.lengthSqr();
+            for (int i = entry + 1; i < Math.min(blocks.size(), entry + 9); i++) {
+                var next = blocks.get(i);
+                if (!next.state().isAir() && destination.intersects(new AABB(next.relativePos()))) {
+                    cost += 10 - (i - entry);
                 }
             }
-            if (!candidates.isEmpty()) {
-                var path = navigation.createPath(candidates, 0);
-                if (path != null && path.canReach()) navigation.moveTo(path, 1.0D);
+            if (cost < score) {
+                score = cost;
+                best = offset;
             }
+        }
+        if (best != null) {
+            builder.move(MoverType.SELF, best);
+            // Movement may have been clipped. Never charge or build inside the worker.
+            if (!Shapes.joinIsNotEmpty(collision, Shapes.create(builder.getBoundingBox()), BooleanOp.AND)) return false;
+        }
+        if (!candidates.isEmpty()) {
+            var path = navigation.createPath(candidates, 0);
+            if (path != null && path.canReach()) navigation.moveTo(path, 1.0D);
         }
         return true;
     }

@@ -63,10 +63,7 @@ public final class SimukraftFabric implements ModInitializer {
                 common.cn.nsimu.simukraft.exchange.ExchangeCompanyLoader.INSTANCE);
         DecorativeBlocks.register();
         ServerLifecycleEvents.SERVER_STARTED.register(BuildingLocale::setServer);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-            BuildingLocale.setServer(null);
-            CitizenVoice.clearSession();
-        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BuildingLocale.setServer(null));
         FabricDefaultAttributeRegistry.register(CITIZEN, CitizenEntity.attributes());
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getAllLevels().forEach(level -> {
             PopulationGrowth.tick(level);
@@ -96,12 +93,6 @@ public final class SimukraftFabric implements ModInitializer {
                 var ledger = CityLedger.get(level);
                 ledger.releaseBuilder(entity.getUUID());
                 ledger.releaseResident(entity.getUUID());
-            }
-        });
-        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
-            if (damageTaken > 0 && entity instanceof CitizenEntity citizen && entity.level() instanceof ServerLevel level) {
-                var city = CityLedger.get(level).cityForCitizen(level.dimension().identifier().toString(), citizen.getUUID());
-                CitizenVoice.play(level, citizen, city == null ? null : city.life(citizen.getUUID()), CitizenVoice.Cue.HURT);
             }
         });
         Identifier cityCoreId = Identifier.fromNamespaceAndPath("simukraft", "city_core");

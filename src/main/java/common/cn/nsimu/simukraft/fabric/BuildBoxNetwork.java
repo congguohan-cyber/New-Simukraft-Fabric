@@ -50,7 +50,6 @@ final class BuildBoxNetwork {
                     if (worker instanceof CitizenEntity citizen) {
                         var person = managed.life(citizen.getUUID());
                         if (person != null) citizen.display(person);
-                        CitizenVoice.play(level, citizen, person, CitizenVoice.Cue.HIRE);
                     }
                 }
             } else if (managed.constructionJob(pos) != null && DistrictPanel.canRelease(player, managed, pos)) {

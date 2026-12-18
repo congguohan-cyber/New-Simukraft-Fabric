@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "common.cn.nsimu.simukraft.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["DialogScreenMixin"],
+  "injectors": {"defaultRequire": 1}
+}

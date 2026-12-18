@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "simukraft",
-  "version": "0.1.0-alpha.44",
+  "version": "0.1.0-alpha.45",
   "name": "新：模拟大都市 · Fabric 测试版",
   "description": "Independent development build of the New: Sim-U-Kraft city core and city records for Minecraft 26.1.2.",
   "license": "GPL-3.0-only",
   "environment": "*",
   "contact": {"sources": "https://github.com/MeteorPointer/New-Simukraft-1.21.1"},
   "entrypoints": {"main": ["common.cn.nsimu.simukraft.fabric.SimukraftFabric"], "client": ["common.cn.nsimu.simukraft.fabric.SimukraftClient"]},
+  "mixins": [{"config": "simukraft.client.mixins.json", "environment": "client"}],
   "depends": {"fabricloader": ">=0.19.5", "minecraft": "26.1.2", "java": ">=25", "fabric-api": ">=0.148.2"}
 }
