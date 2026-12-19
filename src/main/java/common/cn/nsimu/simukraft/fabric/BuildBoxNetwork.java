@@ -1,6 +1,7 @@
 package common.cn.nsimu.simukraft.fabric;
 
 import common.cn.nsimu.simukraft.advancement.CityStory;
+import common.cn.nsimu.simukraft.building.ConstructionPhase;
 import common.cn.nsimu.simukraft.city.CityData;
 import common.cn.nsimu.simukraft.city.CityLedger;
 import java.util.ArrayList;
@@ -82,7 +83,16 @@ final class BuildBoxNetwork {
                         job.entries(), site.totalBlocks(),
                         Component.translatable("gui.simukraft.build_box.phase."
                                 + job.phase().getSerializedName()));
-        if (job != null && job.planning()!=null) siteSummary = WorksPanel.status(job.planning());
+        if (job != null && job.planning() != null) {
+            siteSummary = WorksPanel.status(job.planning());
+        } else if (site != null && assigned == managed && job.phase() == ConstructionPhase.MATERIALS
+                && player.blockPosition().closerThan(pos, 16.0D) && ProductionWork.accessible(level, assigned, pos)) {
+            var step = ConstructionStock.nextStep(level, assigned, job);
+            if (step != null) {
+                siteSummary = Component.translatable("gui.simukraft.build_box.order", site.displayName(),
+                        job.entries(), site.totalBlocks()).append("\n").append(step);
+            }
+        }
         ServerPlayNetworking.send(player, new State(pos, open, employee, available,
                 assigned != null && assigned == managed, cityLevel, siteSummary,
                 site != null && !job.planningActive() && job.entries() < site.totalBlocks()));

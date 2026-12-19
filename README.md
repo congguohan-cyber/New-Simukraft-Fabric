@@ -2,9 +2,9 @@
 
 在 Minecraft 里从一座城市核心起步，招募市民、建造住宅和工厂，再用仓库与商店把生产和消费连起来。这是 [New: Sim-U-Kraft](https://github.com/MeteorPointer/New-Simukraft-1.21.1) 的非官方移植版，目前为 **Alpha 测试版**。
 
-**[下载 simukraft-fabric-0.1.0-alpha.46.jar](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/download/v0.1.0-alpha.46/simukraft-fabric-0.1.0-alpha.46.jar)** · [版本说明与校验值](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/tag/v0.1.0-alpha.46)
+**[下载 simukraft-fabric-0.1.0-alpha.47.jar](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/download/v0.1.0-alpha.47/simukraft-fabric-0.1.0-alpha.47.jar)** · [版本说明与校验值](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/tag/v0.1.0-alpha.47)
 
-本版修复了建筑工在住宅台阶和低屋檐处卡住、下台阶时丢失移动指令，以及病人穿墙入院的问题。诊所现在分别显示预留和已入住的床位，市民抵达病床后才开始治疗。
+建筑工等材料时，打开建筑盒就能看到下一步需要什么、要几个、放在哪里。想一次备齐材料，点击「查看缺料」可查剩余工程的用量和缺口。
 
 ## 适配与安装
 
@@ -55,4 +55,4 @@ python build.py --profile "D:\Minecraft\versions\Fabric-26.1.2" --java-home "D:\
 
 ## 来源与许可
 
-感谢 [MeteorPointer 与原项目贡献者](https://github.com/MeteorPointer/New-Simukraft-1.21.1/graphs/contributors)。本项目以[官方 2.3.1](https://modrinth.com/mod/new-sim-u-kraft/version/yEV2UXRt) 为玩法参考，沿用[上游源码与资源](https://github.com/MeteorPointer/New-Simukraft-1.21.1/tree/444141fc1b975f04d3060d6204adfe3ff6825ade)，改写了 Fabric 注册、交互界面、网络通信和数据保存等部分。当前预发布版本为 `0.1.0-alpha.46`。按 [GPL-3.0-only](LICENSE) 发布。
+感谢 [MeteorPointer 与原项目贡献者](https://github.com/MeteorPointer/New-Simukraft-1.21.1/graphs/contributors)。本项目以[官方 2.3.1](https://modrinth.com/mod/new-sim-u-kraft/version/yEV2UXRt) 为玩法参考，沿用[上游源码与资源](https://github.com/MeteorPointer/New-Simukraft-1.21.1/tree/444141fc1b975f04d3060d6204adfe3ff6825ade)，改写了 Fabric 注册、交互界面、网络通信和数据保存等部分。当前预发布版本为 `0.1.0-alpha.47`。按 [GPL-3.0-only](LICENSE) 发布。

@@ -53,6 +53,14 @@ final class ConstructionWork {
     private long lastMovement;
 
 
+    // Use the worker's already sorted plan. Opening the box must not reprocess a whole blueprint.
+    BuildingBlockData currentBlock(ConstructionJob job) {
+        if (job.site() == null || !job.site().id().equals(loadedSite) || invalidPlan != null
+                || loadedBlueprintRevision != BuildingStructureService.revision()
+                || job.entries() < 0 || job.entries() >= blocks.size()) return null;
+        return blocks.get(job.entries());
+    }
+
     boolean isWorking() {
         return working;
     }

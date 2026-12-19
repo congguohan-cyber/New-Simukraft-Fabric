@@ -309,6 +309,12 @@ final class BuildBoxScreen extends Screen {
                 graphics.centeredText(font, Component.translatable(state.assigned() ? "gui.build_box.status_working" : "gui.build_box.status_idle"),
                         width / 2, top + 36, SECONDARY);
             } else {
+                int split = site.indexOf('\n');
+                if (split >= 0) {
+                    graphics.centeredText(font, font.plainSubstrByWidth(site.substring(0, split), panelWidth - 24),
+                            width / 2, top + 24, WHITE);
+                    site = site.substring(split + 1);
+                }
                 graphics.centeredText(font, font.plainSubstrByWidth(site, panelWidth - 24), width / 2, top + 36, LOCKED);
             }
         } else if (view == View.CATALOG) {

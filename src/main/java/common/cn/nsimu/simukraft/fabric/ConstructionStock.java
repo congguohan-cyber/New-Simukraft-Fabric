@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Read-only snapshot. Allocate interchangeable items in the same order as the builder. */
 final class ConstructionStock {
@@ -28,6 +31,28 @@ final class ConstructionStock {
             this.item = item;
             this.current = current;
         }
+    }
+
+    private static String preferredItem(BlockState state, Set<String> accepted) {
+        String id = BuiltInRegistries.ITEM.getKey(state.getBlock().asItem()).toString();
+        return accepted.contains(id) ? id : java.util.Collections.min(accepted);
+    }
+
+    // One placement costs one item. This is deliberately separate from the whole order's deficit.
+    static Component nextStep(ServerLevel level, CityData city, ConstructionJob job) {
+        if (!(level.getEntity(job.worker()) instanceof CitizenEntity worker) || !worker.isAlive()) return null;
+        var block = worker.currentBlock(job);
+        if (block == null || !level.hasChunkAt(block.relativePos())
+                || level.getBlockState(block.relativePos()) == block.state()) return null;
+        var accepted = ConstructionMaterials.acceptedItems(block.state());
+        if (accepted.isEmpty()) return null;
+        var box = job.site().buildBoxPos();
+        if (ConstructionMaterials.findSupply(level, box, accepted,
+                pos -> DistrictPanel.sameStockArea(level, city, box, pos)) != null) {
+            return Component.translatable("gui.simukraft.build_box.step_ready");
+        }
+        var stack = MarketService.stack(Identifier.parse(preferredItem(block.state(), accepted)));
+        return stack.isEmpty() ? null : Component.translatable("gui.simukraft.build_box.step_supply", stack.getHoverName());
     }
 
     static Report inspect(ServerLevel level, CityData city, ConstructionJob job) {
@@ -61,9 +86,7 @@ final class ConstructionStock {
             else if (level.getBlockState(block.relativePos()) == block.state()) continue;
             var demand = demands.get(accepted);
             if (demand == null) {
-                var preferred = BuiltInRegistries.ITEM.getKey(block.state().getBlock().asItem()).toString();
-                demand = new Demand(accepted.contains(preferred) ? preferred : java.util.Collections.min(accepted),
-                        i == job.entries());
+                demand = new Demand(preferredItem(block.state(), accepted), i == job.entries());
                 demands.put(accepted, demand);
             }
             demand.required++;

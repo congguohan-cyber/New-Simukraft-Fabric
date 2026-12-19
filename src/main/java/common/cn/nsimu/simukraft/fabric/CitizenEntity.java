@@ -1,5 +1,7 @@
 package common.cn.nsimu.simukraft.fabric;
 
+import common.cn.nsimu.simukraft.building.BuildingBlockData;
+import common.cn.nsimu.simukraft.city.ConstructionJob;
 import common.cn.nsimu.simukraft.city.CityLedger;
 import common.cn.nsimu.simukraft.city.CitizenLife;
 import net.minecraft.server.level.ServerLevel;
@@ -53,6 +55,7 @@ final class CitizenEntity extends PathfinderMob {
     int skinIndex() { return entityData.get(SKIN); }
     boolean female() { return entityData.get(FEMALE); }
     boolean working() { return entityData.get(WORKING); }
+    BuildingBlockData currentBlock(ConstructionJob job) { return construction.currentBlock(job); }
 
     /** 服务端按市民档案补齐外观；-1 表示尚未分配，客户端回退默认皮肤。 */
     void display(CitizenLife person) {
