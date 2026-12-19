@@ -50,12 +50,23 @@ public final class CitizenLifeTest {
             assert city.addConstructionJob(new ConstructionJob(child,single));
             person.sicken(DiseaseType.COLD);
             person.admit(a.above(10));
-            person.care(50,true);
+            // A reserved bed is not treatment. Interrupting a stay must not
+            // credit time spent travelling or waiting for the doctor to return.
+            assert person.care(0, false) == 0;
+            assert person.care(20, false) == 0 && person.treatment() == 0;
+            assert person.care(30, true) == 0;
+            assert person.care(40, false) == 0 && person.treatment() == 0;
+            assert person.care(50, true) == 0 && person.treatment() == 0;
             assert person.care(12050,true)==120;
             assert !person.susceptible(10);
+            person.admit(null);
+            assert person.care(20000, true) == 0 && person.treatment() == 12000;
+            person.admit(b.above(10));
+            assert person.care(21000, true) == 0 && person.treatment() == 12000;
             city = CityData.fromTag(city.toTag());
             person = city.life(child);
             assert city.jobForWorker(child)!=null && !city.onDuty(child) && person.treatment()==12000;
+            assert person.ward().equals(b.above(10));
             person.care(10,true);
             person.care(12009,true);
             assert person.disease().isActive();

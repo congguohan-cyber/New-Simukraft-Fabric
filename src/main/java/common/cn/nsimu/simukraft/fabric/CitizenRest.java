@@ -1,6 +1,7 @@
 package common.cn.nsimu.simukraft.fabric;
 
 import common.cn.nsimu.simukraft.city.CityLedger;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -13,15 +14,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 final class CitizenRest {
-    private boolean returningHome;
     private BlockPos bedside;
+    private BlockPos destination;
 
     static boolean isRestTime(ServerLevel level) {
         return Math.floorMod(level.getOverworldClockTime(), 24000L) >= 13000L;
     }
 
     boolean controlsMovement() {
-        return returningHome;
+        return destination != null;
     }
 
     void tick(ServerLevel level, CitizenEntity citizen) {
@@ -35,19 +36,19 @@ final class CitizenRest {
         boolean clinic = life != null && life.ward() != null;
         if (clinic) home = life.ward();
         if ((!clinic && !isRestTime(level) && (life == null || !life.onLeave())) || home == null) {
-            if (returningHome) {
+            if (controlsMovement()) {
                 citizen.getNavigation().stop();
             }
-            returningHome = false;
+            destination = null;
             wake(level, citizen);
             bedside = null;
             return;
         }
 
-        if (!returningHome) {
-            // Stop the previous work or wander path once, then let the home path run normally.
+        if (!home.equals(destination)) {
+            // A transfer between home and a ward must also cancel the old route.
+            destination = home;
             citizen.getNavigation().stop();
-            returningHome = true;
         }
         var availability = ResidentialHousing.bedAvailability(level, home, clinic);
         if (citizen.isSleeping()) {
@@ -65,6 +66,7 @@ final class CitizenRest {
         var state = level.getBlockState(home);
         if (state.getValue(BlockStateProperties.OCCUPIED) || anotherSleeper(level, citizen, home)) {
             citizen.getNavigation().stop();
+            if (clinic) life.admit(null);
             return;
         }
         BlockPos foot = home.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite());
@@ -78,10 +80,17 @@ final class CitizenRest {
             return;
         }
         if (candidates.isEmpty()) {
+            if (clinic) life.admit(null);
             return;
         }
         var path = navigation.createPath(candidates, 0);
         if (path != null && path.canReach() && navigation.moveTo(path, 1.0D)) {
+            return;
+        }
+        // Recheck other free beds after a route closes. Only a patient physically
+        // beside a medical bed may start a stay and accumulate treatment.
+        if (clinic) {
+            life.admit(null);
             return;
         }
         // The original resident can return directly when there is no route. Limit the fallback
@@ -92,6 +101,22 @@ final class CitizenRest {
                 return;
             }
         }
+    }
+
+    // One multi-target search for all eligible beds, including other clinics.
+    static BlockPos reachableWard(ServerLevel level, CitizenEntity citizen, Set<BlockPos> beds) {
+        if (beds.isEmpty()) return null;
+        var destinations = new LinkedHashMap<BlockPos, BlockPos>();
+        for (var head : beds) {
+            var direction = level.getBlockState(head).getValue(BlockStateProperties.HORIZONTAL_FACING);
+            for (var point : bedsideCandidates(level, citizen, head, head.relative(direction.getOpposite()))) {
+                if (point.equals(citizen.blockPosition())) return head;
+                destinations.putIfAbsent(point, head);
+            }
+        }
+        if (destinations.isEmpty()) return null;
+        var path = citizen.getNavigation().createPath(destinations.keySet(), 0);
+        return path != null && path.canReach() ? destinations.get(path.getTarget()) : null;
     }
 
     private void sleep(CitizenEntity citizen, BlockPos bed, BlockPos stand) {

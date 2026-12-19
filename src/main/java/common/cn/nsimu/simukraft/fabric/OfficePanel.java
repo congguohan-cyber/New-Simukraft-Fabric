@@ -245,10 +245,12 @@ final class OfficePanel {
             var patients = city.people().stream().map(city::life).filter(l -> l.ward()!=null && beds.contains(l.ward())).toList();
             long ready = beds.stream().filter(pos -> CitizenRoutine.freeBed(level,city,pos)
                     && patients.stream().noneMatch(p -> pos.equals(p.ward()))).count();
-            lines.add(line("capacity", patients.size(), ready, beds.size(), plan == null ? 0 : plan.rings()));
+            long resting = patients.stream().filter(p -> CitizenRoutine.inWard(level.getEntity(p.id()), p)).count();
+            lines.add(line("capacity", resting, patients.size() - resting, ready, beds.size(), plan == null ? 0 : plan.rings()));
             lines.add(line("clinic_help"));
             for (var patient : patients) lines.add(line("patient", BuildBoxNetwork.citizenName(level, city, patient.id()),
-                    LifePanel.condition(patient), patient.ward().toShortString(), patient.treatment()));
+                    LifePanel.condition(patient), LifePanel.wardStatus(level.getEntity(patient.id()), patient),
+                    patient.ward().toShortString(), patient.treatment()));
         } else if (office.kind() == Kind.SHOP) {
             ShopCatalog.restock(office,level.getGameTime());
             var deals = ShopCatalog.plan(office).deals();

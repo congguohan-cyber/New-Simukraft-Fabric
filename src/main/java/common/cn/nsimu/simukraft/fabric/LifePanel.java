@@ -17,6 +17,7 @@ import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.DialogBody;
 import net.minecraft.server.dialog.body.PlainMessage;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 
 final class LifePanel {
     private static final String GUI = "gui.simukraft.life.";
@@ -46,6 +47,12 @@ final class LifePanel {
         if (person.onLeave()) return text("resting");
         if (person.hunger() <= 5) return text("hungry");
         return text("well");
+    }
+
+    static Component wardStatus(Entity entity, CitizenLife person) {
+        if (person.ward() == null) return text("wait_bed");
+        if (entity == null) return text("ward_unloaded");
+        return text(CitizenRoutine.inWard(entity, person) ? "in_ward" : "to_ward");
     }
 
     static void inspect(ServerPlayer player, UUID id) { open(player,"info "+id); }
@@ -104,6 +111,9 @@ final class LifePanel {
                 lines.add(new PlainMessage(text("family",name(player,city,person.partner()), name(player,city,person.mother()),
                         name(player,city,person.father()), children.getString().isEmpty() ? text("none") : children),340));
                 if (person.nursery() != null) lines.add(new PlainMessage(text("nursery",person.nursery().toShortString()),320));
+                if (person.needsCare() || person.ward() != null) {
+                    lines.add(new PlainMessage(wardStatus(resident, person), 340));
+                }
                 if (person.disease().isActive()) lines.add(new PlainMessage(text("care",person.treatment()),320));
                 show(player,name(player,city,id),lines,near ? List.of(rosterButton()) : List.of());
                 return 1;

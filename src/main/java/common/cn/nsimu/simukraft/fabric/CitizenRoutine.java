@@ -8,6 +8,7 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -77,19 +78,22 @@ final class CitizenRoutine {
             var entity = entry.getValue();
             if (person.due(day)) deliver(level, city, person, day);
             if (person.ward() == null && person.needsCare()) {
+                var beds = new LinkedHashSet<BlockPos>();
                 for (var clinic : clinics) {
                     if (!person.disease().isActive() && entity.getHealth() > 8
                             && !covers(city.homeOf(person.id()), clinic)) continue;
-                    var bed = clinic.containers().stream().filter(b -> !occupied.contains(b) && freeBed(level,city,b)).findFirst().orElse(null);
-                    if (bed == null) continue;
+                    for (var bed : clinic.containers()) {
+                        if (!occupied.contains(bed) && freeBed(level, city, bed)) beds.add(bed);
+                    }
+                }
+                var bed = CitizenRest.reachableWard(level, entity, beds);
+                if (bed != null) {
                     occupied.add(bed);
                     person.admit(bed);
-                    break;
                 }
             }
             if (person.ward() != null) {
-                boolean resting = entity.getSleepingPos().filter(person.ward()::equals).isPresent();
-                int healing = person.care(time, resting);
+                int healing = person.care(time, inWard(entity, person));
                 if (healing > 0) entity.heal(healing);
                 person.health(entity.getHealth(), entity.getMaxHealth());
                 if (!person.needsCare() && entity.getHealth() >= entity.getMaxHealth() - 0.05) {
@@ -100,6 +104,12 @@ final class CitizenRoutine {
             }
         }
         CityLedger.get(level).setDirty();
+    }
+
+    static boolean inWard(Entity entity, CitizenLife person) {
+        return person.ward() != null && entity instanceof CitizenEntity patient && patient.isSleeping()
+                && patient.getSleepingPos().filter(person.ward()::equals).isPresent()
+                && patient.blockPosition().equals(person.ward());
     }
 
     static boolean usable(ServerLevel level, CityData city, BlockPos bed) {

@@ -23,6 +23,8 @@ final class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FEMALE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> WORKING = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BOOLEAN);
+    // RTS targets are still restricted to 32 blocks. Allow detours around walls and stairs.
+    private static final int ORDER_PATH_LENGTH = 48;
     private final ConstructionWork construction = new ConstructionWork();
     private final ProductionWork production = new ProductionWork();
     private long workSwingUntil;
@@ -33,6 +35,11 @@ final class CitizenEntity extends PathfinderMob {
 
     CitizenEntity(EntityType<? extends CitizenEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected CitizenNavigation createNavigation(Level level) {
+        return new CitizenNavigation(this, level);
     }
 
     @Override
@@ -114,11 +121,28 @@ final class CitizenEntity extends PathfinderMob {
     }
 
     boolean walkTo(ServerLevel level, BlockPos destination) {
-        var path = getNavigation().createPath(destination, 0);
-        if (path == null || !path.canReach() || !getNavigation().moveTo(path, 1.0)) return false;
+        // Ground navigation cannot plan while stepping down through the air.
+        // Keep the approved order until landing instead of continuing a wander.
+        if (waitingToLand()) {
+            getNavigation().stop();
+        } else if (!startRoute(destination)) {
+            return false;
+        }
         directedTarget = destination.immutable();
         directedUntil = level.getGameTime() + 240;
         return true;
+    }
+
+    private boolean waitingToLand() {
+        return !onGround() && !isInLiquid() && !isPassenger();
+    }
+
+    private boolean startRoute(BlockPos destination) {
+        var navigation = getNavigation();
+        // Discard the old cached route before searching for another destination.
+        navigation.stop();
+        var path = navigation.createPath(destination, 0, ORDER_PATH_LENGTH);
+        return path != null && path.canReach() && navigation.moveTo(path, 1.0);
     }
 
     private boolean followingOrder(ServerLevel level) {
@@ -126,10 +150,10 @@ final class CitizenEntity extends PathfinderMob {
         var navigation = getNavigation();
         if (level.getGameTime() < directedUntil && !CitizenRest.isRestTime(level) && !rest.controlsMovement()
                 && !isSleeping() && !blockPosition().equals(directedTarget) && level.hasChunkAt(directedTarget)) {
-            // Ending the previous wander goal can stop a path just issued by an RTS command.
-            if (!navigation.isDone()) return true;
-            var retry = navigation.createPath(directedTarget, 0);
-            if (retry != null && retry.canReach() && navigation.moveTo(retry, 1.0)) return true;
+            // A path from an earlier goal may still be active. It must match this order.
+            if (!navigation.isDone() && directedTarget.equals(navigation.getPath().getTarget())) return true;
+            navigation.stop();
+            if (waitingToLand() || startRoute(directedTarget)) return true;
         }
         if (!rest.controlsMovement()) navigation.stop();
         directedTarget = null;

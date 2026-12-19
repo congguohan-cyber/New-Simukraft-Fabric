@@ -2,9 +2,9 @@
 
 在 Minecraft 里从一座城市核心起步，招募市民、建造住宅和工厂，再用仓库与商店把生产和消费连起来。这是 [New: Sim-U-Kraft](https://github.com/MeteorPointer/New-Simukraft-1.21.1) 的非官方移植版，目前为 **Alpha 测试版**。
 
-**[下载 simukraft-fabric-0.1.0-alpha.45.jar](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/download/v0.1.0-alpha.45/simukraft-fabric-0.1.0-alpha.45.jar)** · [版本说明与校验值](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/tag/v0.1.0-alpha.45)
+**[下载 simukraft-fabric-0.1.0-alpha.46.jar](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/download/v0.1.0-alpha.46/simukraft-fabric-0.1.0-alpha.46.jar)** · [版本说明与校验值](https://github.com/congguohan-cyber/New-Simukraft-Fabric/releases/tag/v0.1.0-alpha.46)
 
-本版修复了市民都显示为史蒂夫、建筑工挡住自己的施工位置、城市核心切换页面时鼠标回到屏幕中央的问题。已移除 NPC 语音，保留音乐和其他音效。
+本版修复了建筑工在住宅台阶和低屋檐处卡住、下台阶时丢失移动指令，以及病人穿墙入院的问题。诊所现在分别显示预留和已入住的床位，市民抵达病床后才开始治疗。
 
 ## 适配与安装
 
@@ -26,14 +26,14 @@
 ## 现在能玩什么
 
 - **建城与施工**　12 级城市、领地分区、115 张官方图纸、选址预览、雇工施工、维修与拆迁。施工时右键建筑盒可「查看缺料」，路线受阻后工人会自动重试。
-- **市民生活**　250 张市民皮肤、工作动画、迁入、住房、分配工作、家庭与成长、消费、看病和治疗。
+- **市民生活**　250 张市民皮肤、工作动画、迁入、住房、分配工作、家庭与成长、消费、看病和治疗。已移除 NPC 语音，保留音乐和其他音效。
 - **产业与交易**　农牧、工厂、钻井、仓储补货、银行、股票交易和跨城市场。
 
 ## 已知限制与后续计划
 
 | 当前限制 | 计划完善 |
 | --- | --- |
-| 多人持续拥堵时的寻路仍待验证 | 补测多名市民同时通过狭窄通道的情况 |
+| 已验证三名市民固定占据通道一侧时的绕行 | 补测多名市民同时从相反方向通过狭窄通道 |
 | 俯视模式只能移动部分普通单格方块 | 支持整栋建筑搬迁，补齐便携式城市核心和警戒线 |
 | 物流靠列表管理，行情用分页数字展示 | 增加物流网络图、K 线图和成交量图 |
 | 图纸均可解析，尚未逐栋验证全部业务功能 | 补测复杂建筑、大型城市长时间运行和独立多人服务器 |
@@ -55,4 +55,4 @@ python build.py --profile "D:\Minecraft\versions\Fabric-26.1.2" --java-home "D:\
 
 ## 来源与许可
 
-感谢 [MeteorPointer 与原项目贡献者](https://github.com/MeteorPointer/New-Simukraft-1.21.1/graphs/contributors)。本项目以[官方 2.3.1](https://modrinth.com/mod/new-sim-u-kraft/version/yEV2UXRt) 为玩法参考，沿用[上游源码与资源](https://github.com/MeteorPointer/New-Simukraft-1.21.1/tree/444141fc1b975f04d3060d6204adfe3ff6825ade)，改写了 Fabric 注册、交互界面、网络通信和数据保存等部分。当前预发布版本为 `0.1.0-alpha.45`。按 [GPL-3.0-only](LICENSE) 发布。
+感谢 [MeteorPointer 与原项目贡献者](https://github.com/MeteorPointer/New-Simukraft-1.21.1/graphs/contributors)。本项目以[官方 2.3.1](https://modrinth.com/mod/new-sim-u-kraft/version/yEV2UXRt) 为玩法参考，沿用[上游源码与资源](https://github.com/MeteorPointer/New-Simukraft-1.21.1/tree/444141fc1b975f04d3060d6204adfe3ff6825ade)，改写了 Fabric 注册、交互界面、网络通信和数据保存等部分。当前预发布版本为 `0.1.0-alpha.46`。按 [GPL-3.0-only](LICENSE) 发布。
